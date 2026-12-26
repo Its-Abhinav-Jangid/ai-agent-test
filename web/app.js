@@ -14,6 +14,21 @@
     var $statusText = $("#status-text");
     var $modelName = $("#model-name");
     var $themeToggle = $("#theme-toggle");
+    var $apiKeyBtn = $("#api-key-btn");
+    var $apiKeyModal = $("#api-key-modal");
+    var $apiKeyForm = $("#api-key-form");
+    var $apiKeyInput = $("#api-key-input");
+    var $apiKeyStatus = $("#api-key-status");
+    var $apiKeyRemember = $("#api-key-remember");
+    var $apiKeyError = $("#api-key-error");
+    var $apiKeyClear = $("#api-key-clear");
+    var $apiKeyVisibility = $("#api-key-visibility");
+
+    var API_KEY_STORAGE_KEY = "scheme_saathi_gemini_api_key";
+    var serverKeySet = null;
+    var customApiKeyState = loadStoredApiKey();
+    var customApiKey = customApiKeyState.key;
+    var rememberApiKey = customApiKeyState.remember;
 
     var sessionId = getSessionId();
     var eventSource = null;
@@ -57,6 +72,169 @@
 
     $themeToggle.on("click", function () {
       setTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+
+    // ----------------------------------------------------------------
+    // Custom Gemini API key (browser-side only)
+    // ----------------------------------------------------------------
+
+    function loadStoredApiKey() {
+      try {
+        var sessionVal = window.sessionStorage.getItem(API_KEY_STORAGE_KEY);
+        if (sessionVal) return { key: sessionVal, remember: false };
+      } catch (err) {
+        // sessionStorage may be unavailable
+      }
+      try {
+        var localVal = window.localStorage.getItem(API_KEY_STORAGE_KEY);
+        if (localVal) return { key: localVal, remember: true };
+      } catch (err) {
+        // localStorage may be unavailable
+      }
+      return { key: "", remember: false };
+    }
+
+    function persistApiKey(key, remember) {
+      customApiKey = key;
+      rememberApiKey = Boolean(remember);
+      try {
+        window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+      } catch (err) {}
+      try {
+        window.localStorage.removeItem(API_KEY_STORAGE_KEY);
+      } catch (err) {}
+
+      if (key) {
+        try {
+          var target = remember ? window.localStorage : window.sessionStorage;
+          target.setItem(API_KEY_STORAGE_KEY, key);
+        } catch (err) {
+          // Storage may be unavailable; keep in memory for this page view.
+        }
+      }
+      updateApiKeyUI();
+    }
+
+    function maskApiKey(key) {
+      if (!key) return "";
+      if (key.length <= 8) return "••••";
+      return key.slice(0, 4) + "••••" + key.slice(-4);
+    }
+
+    function updateApiKeyUI() {
+      var hasCustom = Boolean(customApiKey);
+      var needsKey = !hasCustom && serverKeySet === false;
+      var state = hasCustom ? "custom" : needsKey ? "missing" : "default";
+      var label = hasCustom
+        ? "Custom Gemini API key active (" + maskApiKey(customApiKey) + ")"
+        : needsKey
+          ? "Gemini API key required"
+          : "Configure Gemini API key";
+
+      $apiKeyBtn
+        .attr("data-state", state)
+        .attr("title", label)
+        .attr("aria-label", label);
+
+      if (hasCustom) {
+        $apiKeyStatus.text(
+          "Using your custom key (" + maskApiKey(customApiKey) + ") for requests in this browser."
+        );
+        $apiKeyClear
+          .prop("hidden", false)
+          .text(serverKeySet === false ? "Remove key" : "Use server key");
+      } else if (serverKeySet === false) {
+        $apiKeyStatus.text(
+          "No server key is configured. Enter your Gemini API key to send requests."
+        );
+        $apiKeyClear.prop("hidden", true);
+      } else {
+        $apiKeyStatus.text(
+          "Using the server's default key. Enter your own key to override it."
+        );
+        $apiKeyClear.prop("hidden", true);
+      }
+
+      if (!busy && runFinished) {
+        if (needsKey) {
+          setStatus("API key needed", "error");
+        } else if ($statusText.text() === "API key needed" || $statusText.text() === "GEMINI_API_KEY missing") {
+          setStatus("Ready", "idle");
+        }
+      }
+    }
+
+    function setKeyVisibility(visible) {
+      $apiKeyInput.attr("type", visible ? "text" : "password");
+      $apiKeyVisibility
+        .attr("aria-pressed", visible ? "true" : "false")
+        .attr("aria-label", visible ? "Hide key" : "Show key")
+        .attr("title", visible ? "Hide key" : "Show key");
+    }
+
+    function openApiKeyModal() {
+      updateApiKeyUI();
+      $apiKeyInput.val(customApiKey);
+      $apiKeyRemember.prop("checked", rememberApiKey);
+      $apiKeyError.prop("hidden", true).text("");
+      setKeyVisibility(false);
+      $apiKeyModal.prop("hidden", false);
+      $apiKeyBtn.attr("aria-expanded", "true");
+      window.setTimeout(function () {
+        $apiKeyInput.trigger("focus");
+      }, 0);
+    }
+
+    function closeApiKeyModal() {
+      if ($apiKeyModal.prop("hidden")) return;
+      $apiKeyModal.prop("hidden", true);
+      $apiKeyBtn.attr("aria-expanded", "false");
+      setKeyVisibility(false);
+      $apiKeyBtn.trigger("focus");
+    }
+
+    $apiKeyBtn.on("click", openApiKeyModal);
+    $("#api-key-close, #api-key-cancel").on("click", closeApiKeyModal);
+
+    $apiKeyModal.on("click", function (event) {
+      if (event.target === this) {
+        closeApiKeyModal();
+      }
+    });
+
+    $(document).on("keydown", function (event) {
+      if (event.key === "Escape" && !$apiKeyModal.prop("hidden")) {
+        closeApiKeyModal();
+      }
+    });
+
+    $apiKeyVisibility.on("click", function () {
+      var isVisible = $apiKeyInput.attr("type") === "text";
+      setKeyVisibility(!isVisible);
+    });
+
+    $apiKeyForm.on("submit", function (event) {
+      event.preventDefault();
+      var value = ($apiKeyInput.val() || "").trim();
+      if (!value) {
+        $apiKeyError.text("Enter an API key, or click Cancel.").prop("hidden", false);
+        $apiKeyInput.trigger("focus");
+        return;
+      }
+      if (value.length > 512 || /\s/.test(value)) {
+        $apiKeyError.text("API keys cannot contain spaces or exceed 512 characters.").prop("hidden", false);
+        $apiKeyInput.trigger("focus");
+        return;
+      }
+      persistApiKey(value, $apiKeyRemember.prop("checked"));
+      closeApiKeyModal();
+    });
+
+    $apiKeyClear.on("click", function () {
+      persistApiKey("", false);
+      $apiKeyInput.val("");
+      $apiKeyError.prop("hidden", true).text("");
+      closeApiKeyModal();
     });
 
     // ----------------------------------------------------------------
@@ -967,12 +1145,17 @@
       autoResize();
       updateComposerState();
 
+      var requestBody = { session_id: sessionId, message: text };
+      if (customApiKey) {
+        requestBody.gemini_api_key = customApiKey;
+      }
+
       $.ajax({
         url: "/api/chat",
         method: "POST",
         contentType: "application/json",
         dataType: "json",
-        data: JSON.stringify({ session_id: sessionId, message: text })
+        data: JSON.stringify(requestBody)
       })
         .done(function (res) {
           if (res && res.session_id) {
@@ -1063,14 +1246,14 @@
         if (data && data.model) {
           $modelName.text(data.model);
         }
-        if (data && data.gemini_key_set === false) {
-          setStatus("GEMINI_API_KEY missing", "error");
-        }
+        serverKeySet = Boolean(data && data.gemini_key_set);
+        updateApiKeyUI();
       })
       .fail(function () {
         $modelName.text("Server offline");
       });
 
+    updateApiKeyUI();
     updateThemeToggle();
     autoResize();
     updateComposerState();

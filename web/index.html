@@ -44,6 +44,25 @@
           <span id="status-text">Ready</span>
         </span>
 
+        <button
+          type="button"
+          class="icon-btn key-btn"
+          id="api-key-btn"
+          data-state="default"
+          title="Configure Gemini API key"
+          aria-label="Configure Gemini API key"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="15" r="4"></circle>
+            <path d="m11 12 9-9"></path>
+            <path d="m16 7 3 3"></path>
+            <path d="m19 4 2 2"></path>
+          </svg>
+          <span class="key-dot" aria-hidden="true"></span>
+        </button>
+
         <button type="button" class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path>
@@ -130,6 +149,73 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <div class="modal-backdrop" id="api-key-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="api-key-title">
+      <div class="modal-head">
+        <h2 id="api-key-title">Gemini API key</h2>
+        <button type="button" class="icon-btn modal-close" id="api-key-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-status" id="api-key-status">
+        Using the server's default key. Enter your own key to override it.
+      </p>
+
+      <form id="api-key-form" autocomplete="off">
+        <label class="field-label" for="api-key-input">Custom API key</label>
+        <div class="secret-row">
+          <input
+            id="api-key-input"
+            type="password"
+            placeholder="AIza..."
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button
+            type="button"
+            class="icon-btn"
+            id="api-key-visibility"
+            title="Show key"
+            aria-label="Show key"
+            aria-pressed="false"
+          >
+            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="2.8"></circle>
+            </svg>
+            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.5 3.6"></path>
+              <path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path>
+              <path d="m3 3 18 18"></path>
+            </svg>
+          </button>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="api-key-remember">
+          <span>Remember in this browser (stored in localStorage)</span>
+        </label>
+
+        <p class="modal-error" id="api-key-error" hidden></p>
+
+        <p class="modal-hint">
+          Your key stays in your browser and is sent only with your chat requests to this server. It is never logged or persisted server-side.
+        </p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="api-key-clear" hidden>Use server key</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-ghost" id="api-key-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save key</button>
+          </div>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script src="/vendor/jquery-3.7.1.min.js"></script>

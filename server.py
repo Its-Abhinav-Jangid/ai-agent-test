@@ -61,7 +61,12 @@ class QueueLogHandler(logging.Handler):
             pass
 
 
-def _run_agent_worker(run_id: str, session_id: str, message: str) -> None:
+def _run_agent_worker(
+    run_id: str,
+    session_id: str,
+    message: str,
+    api_key: str | None = None,
+) -> None:
     """Background thread: execute one agent turn and stream events to its queue."""
     event_queue = runs[run_id]
     handler = QueueLogHandler(event_queue)
@@ -69,10 +74,17 @@ def _run_agent_worker(run_id: str, session_id: str, message: str) -> None:
     agent_logger.addHandler(handler)
 
     try:
+        effective_api_key = (api_key or CONFIG.gemini_api_key or "").strip()
+        if not effective_api_key:
+            raise ValueError(
+                "No Gemini API key configured. Add a custom key in the UI "
+                "or set GEMINI_API_KEY on the server."
+            )
+
         with sessions_lock:
             history = list(sessions.get(session_id, []))
 
-        client = genai.Client(api_key=CONFIG.gemini_api_key)
+        client = genai.Client(api_key=effective_api_key)
         answer = asyncio.run(
             main.run_agent(client, CONFIG, history, message)
         )
@@ -250,6 +262,27 @@ class AgentRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(400, "Message is required")
             return
 
+        raw_api_key = body.get("gemini_api_key")
+        custom_api_key: str | None = None
+        if raw_api_key is not None:
+            if not isinstance(raw_api_key, str):
+                self._send_error_json(400, "Invalid gemini_api_key")
+                return
+            candidate = raw_api_key.strip()
+            if candidate:
+                if len(candidate) > 512 or any(ch.isspace() for ch in candidate):
+                    self._send_error_json(400, "Invalid gemini_api_key format")
+                    return
+                custom_api_key = candidate
+
+        if not (custom_api_key or CONFIG.gemini_api_key):
+            self._send_error_json(
+                400,
+                "No Gemini API key configured. Add a custom key in the UI "
+                "or set GEMINI_API_KEY on the server.",
+            )
+            return
+
         session_id = str(body.get("session_id") or "").strip() or uuid.uuid4().hex
         run_id = uuid.uuid4().hex
 
@@ -259,7 +292,7 @@ class AgentRequestHandler(BaseHTTPRequestHandler):
 
         worker = threading.Thread(
             target=_run_agent_worker,
-            args=(run_id, session_id, message),
+            args=(run_id, session_id, message, custom_api_key),
             daemon=True,
         )
         worker.start()
