@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scheme Saathi · Discovery Agent</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("agent_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (err) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="m16 16 4.5 4.5"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Scheme Saathi</h1>
+          <p>Discovery Agent · Find government schemes you may qualify for</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="model-badge" id="model-badge" title="Active model">
+          <span class="model-label">model</span>
+          <span id="model-name">Gemini</span>
+        </span>
+
+        <span class="status-pill" id="status-pill" data-state="idle" title="Agent status">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready</span>
+        </span>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="btn" id="new-chat" title="Start a fresh conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          New chat
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="chat-panel" aria-label="Chat">
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="empty-state" id="empty-state">
+            <p class="eyebrow">Start a discovery request</p>
+            <h2>Find schemes you may be eligible for.</h2>
+            <p>
+              Describe your circumstances or the assistance you need. The agent
+              searches MyScheme first, checks scheme details and explains what
+              you may qualify for.
+            </p>
+            <p class="suggestions-label">Or try one of these</p>
+            <div class="suggestions">
+              <button type="button" class="suggestion" data-prompt="I am a Class 10 student from Rajasthan with limited family income. Which government scholarships or schemes might I be eligible for?">
+                Scholarships for a Class 10 student
+              </button>
+              <button type="button" class="suggestion" data-prompt="Explain the PM VIKAS scheme: who is eligible, what benefits it provides, required documents, and how to apply.">
+                Understand the PM VIKAS scheme
+              </button>
+              <button type="button" class="suggestion" data-prompt="What government schemes support women entrepreneurs in India? Summarize benefits, eligibility and how to apply.">
+                Schemes for women entrepreneurs
+              </button>
+            </div>
+          </div>
+
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </div>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="composer-box">
+            <textarea
+              id="prompt"
+              rows="1"
+              placeholder="Describe your circumstances or ask about a scheme…"
+              aria-label="Scheme discovery request"
+            ></textarea>
+            <button type="submit" id="send-btn" class="send-btn" title="Send" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5"></path>
+                <path d="m5.5 11.5 6.5-6.5 6.5 6.5"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="composer-footer">
+            <span>Enter to send · Shift+Enter for a new line</span>
+            <span>MyScheme primary · Exa supplementary · Gemini</span>
+          </div>
+        </form>
+      </section>
+
+      <aside class="activity-panel" aria-label="Agent activity">
+        <div class="activity-header">
+          <div>
+            <h2>Activity</h2>
+            <p>Plan, task progress and tool calls, as they happen.</p>
+          </div>
+        </div>
+
+        <div class="activity-scroll" id="activity-scroll">
+          <div class="activity-empty" id="activity-empty">
+            <h3>Nothing here yet</h3>
+            <p>Send a request and the plan, tasks and tool calls will be listed here.</p>
+          </div>
+          <div class="activity-list" id="activity-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/vendor/jquery-3.7.1.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

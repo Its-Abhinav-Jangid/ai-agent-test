@@ -1,0 +1,21 @@
+[project]
+name = "ai-agent-test"
+version = "0.1.0"
+description = "Scheme Saathi Discovery Agent with a custom MyScheme MCP server"
+readme = "README.md"
+authors = [
+    { name = "Its-Abhinav-Jangid", email = "zangidnehul2020@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "google-genai>=3.12.0",
+    "mcp>=2.4.1",
+    "python-dotenv>=1.2.5",
+]
+
+[project.scripts]
+ai-agent-test = "ai_agent_test:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
